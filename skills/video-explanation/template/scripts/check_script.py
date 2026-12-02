@@ -7,6 +7,7 @@
   読み（読み替え表にない英字、分数に読まれる「10/24」の形）
   伏せる名前（--banned のファイルに書いた語）
   見た目（項目の数、題名と字幕の長さ）と、数字のある場面の出典
+  用語（初出の説明、説明と使う順序、言い換えの札。check_terms.py）
 
 使い方: python3 scripts/check_script.py <台本.json> [--banned <伏せる語のファイル>] [--readings <読み替え表>]
 エラーが1件でもあれば終了コード 1 を返す。
@@ -28,18 +29,19 @@ from check_paper import (  # noqa: E402
     katex_checker,
     public_file_set,
 )
-from check_terms import check_terms  # noqa: E402
+from check_terms import all_texts, check_terms  # noqa: E402
 from gen_voice import DEFAULT_READINGS, load_readings, merge_readings, to_say  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = {
     "cover", "chapter", "bullets", "stats", "bars", "flow", "decision", "docs",
-    "ratio", "compare", "diagram", "timeline", "icons",
+    "ratio", "compare", "diagram", "timeline", "icons", "chain", "changes",
 } | PAPER_KINDS
 # 1画面に収まる項目数の目安（kinds.tsx・charts.tsx・paper.tsx の配置から）
 MAX_ITEMS = {
     "bullets": 5, "stats": 4, "bars": 7, "flow": 4, "decision": 5, "docs": 5,
     "ratio": 3, "compare": 2, "diagram": 12, "timeline": 6, "icons": 6,
+    "chain": 5, "changes": 8,
 } | PAPER_MAX_ITEMS
 MOTIONS = {"draw", "pop", "pulse", "spin", "bounce", "none"}
 # 顔や生き物に見えるアイコン（キャラクターの絵を出さない、という決まりのため）
@@ -108,6 +110,17 @@ def check_shape(sc: dict, sid: str, n_stages: int) -> list[Issue]:
             for key in ("date", "who"):
                 if not it.get(key):
                     err(f"docs の items[{i}] に {key} がありません（作成者が不明なら「不明」と書く）")
+    if kind == "chain":
+        for i, it in enumerate(items):
+            if not it.get("label") or not it.get("t"):
+                err(f"chain の items[{i}] には label（札の見出し）と t が必要です")
+        if not any(it.get("who") and it.get("date") for it in items):
+            err("chain には決めた主体と日付の札（who と date のある項目）が必要です（記録が無いなら「記録なし」と書く）")
+    if kind == "changes":
+        for i, it in enumerate(items):
+            for key in ("date", "who", "t"):
+                if not it.get(key):
+                    err(f"changes の items[{i}] に {key} がありません（決めた主体が不明なら「記録なし」と書く）")
     if kind == "bars" and not (isinstance(sc.get("max"), (int, float)) and sc["max"] > 0):
         err("bars には正の max が必要です")
     issues += check_charts(sc, sid, kind, items)
@@ -213,7 +226,7 @@ def check_layout(sc: dict, sid: str) -> list[Issue]:
     has_number = any(re.search(r"\d", t) for t in visible_texts(sc)) or any(
         "v" in it for it in sc.get("items") or []
     )
-    if sc.get("kind") in ("stats", "bars", "decision", "docs", "bullets") and has_number and not sc.get("source"):
+    if sc.get("kind") in ("stats", "bars", "decision", "docs", "bullets", "chain", "changes") and has_number and not sc.get("source"):
         issues.append(Issue("warn", sid, "数字や日付があるのに出典（source）がありません"))
     return issues
 
@@ -260,7 +273,7 @@ def check_speech(sc: dict, sid: str, readings: list[tuple[str, str]], banned: li
             issues.append(Issue("warn", sid, f"読み替え表にない英字があります（readings.json か say に読みを足す）: {', '.join(left)}"))
         if not ln.get("say") and SLASH_DATE.search(text):
             issues.append(Issue("warn", sid, f"「4/24」の形は分数に読まれます。「4月24日」と書いてください: {text[:30]}"))
-    for t in visible_texts(sc):
+    for t in all_texts(sc):
         for w in banned:
             if w and w in t:
                 issues.append(Issue("error", sid, f"伏せる語「{w}」が出ています: {t[:30]}"))

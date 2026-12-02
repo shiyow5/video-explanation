@@ -31,6 +31,8 @@ export type Item = {
   cells?: string[];
   // figure: 注目する部分の枠（画像に対する割合 0〜100: [左, 上, 幅, 高さ]）
   box?: [number, number, number, number];
+  // 専用の場面で項目の役割を分ける名前（式の説明の場面なら "eq" 式、"sym" 記号の札、"val" 例の値）
+  key?: string;
 };
 
 export type BasicKind =
@@ -48,8 +50,16 @@ export type ChartKind = "ratio" | "compare" | "diagram" | "timeline" | "icons";
 // 論文の解説で使う場面
 export type PaperKind = "equation" | "table" | "figure";
 
+// 変更の型（起きたこと → 読んだ原因 → 出た候補 → 選んだ変更 → 決めた主体と日付）と、変更の並び
+export type ChangeKind = "chain" | "changes";
+
 // custom:<名前> は src/custom/index.ts に登録した、案件ごとの専用の場面
-export type Kind = BasicKind | ChartKind | PaperKind | `custom:${string}`;
+export type Kind =
+  | BasicKind
+  | ChartKind
+  | PaperKind
+  | ChangeKind
+  | `custom:${string}`;
 
 export type SceneDef = {
   id: string;
@@ -94,6 +104,10 @@ export type SceneDef = {
   interpretation?: boolean;
   // この場面で初めて出る専門用語・固有名詞（glossary か names の名前）。画面に説明の札が出る
   terms?: string[];
+  // 前の場面で説明した語・記号の短い言い換え（見出しの右下に小さな札で出す。2つまで）
+  remind?: string[];
+  // 図の枠の左上の札（「模式図・例の値（実験の値ではない）」など）
+  axis?: string;
   lines: { text: string; say?: string }[];
 };
 

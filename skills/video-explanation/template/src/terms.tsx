@@ -76,3 +76,42 @@ export const TermNotes: React.FC<{
     </div>
   );
 };
+
+// 前の場面で説明した語・記号の短い言い換え（scene.remind）。見出しの右下、内容の領域のすぐ上に出す。
+// 後の場面で同じ語が出るたびに、見る人が説明の場面まで戻らなくても意味を思い出せるようにする
+export const Reminders: React.FC<{ scene: SceneDef }> = ({ scene }) => {
+  const rem = (scene.remind ?? []).slice(0, 2);
+  if (rem.length === 0) return null;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        right: 120,
+        top: 318,
+        display: "flex",
+        flexDirection: "row",
+        gap: 10,
+        fontFamily,
+      }}
+    >
+      {rem.map((r) => (
+        <Pop key={r} delay={0.4}>
+          <div
+            style={{
+              fontSize: 19,
+              fontWeight: 800,
+              color: C.sub,
+              background: "rgba(255,255,255,0.92)",
+              border: `3px solid ${C.muted}`,
+              borderRadius: 12,
+              padding: "1px 12px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {r}
+          </div>
+        </Pop>
+      ))}
+    </div>
+  );
+};

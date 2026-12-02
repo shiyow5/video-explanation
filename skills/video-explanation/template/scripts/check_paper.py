@@ -54,14 +54,14 @@ def check_paper_scene(
     content = kind not in ("cover", "chapter")
     if content and not sc.get("source") and (kind in PAPER_KINDS or (mode == "paper" and _has_number(sc))):
         err("出典（source）がありません。論文の節・式・表・図の番号まで書いてください（例「論文 4.2節 表3」）")
-    if kind == "equation":
+    if kind == "equation" and not sc.get("tex"):
+        err("equation には tex（式全体の LaTeX）が必要です")
+    # 式は equation だけでなく、専用の場面（色つきの式の説明など）の items の tex も確かめる
+    if tex_ok is not None:
         texts = [sc.get("tex")] + [it.get("tex") for it in items if it.get("tex")]
-        if not sc.get("tex"):
-            err("equation には tex（式全体の LaTeX）が必要です")
-        if tex_ok is not None:
-            for t in texts:
-                if t and not tex_ok(t):
-                    err(f"LaTeX として読めない式があります: {t[:40]}")
+        for t in texts:
+            if t and not tex_ok(t):
+                err(f"LaTeX として読めない式があります: {t[:40]}")
     if kind == "table":
         cols = sc.get("columns") or []
         if len(cols) < 2:

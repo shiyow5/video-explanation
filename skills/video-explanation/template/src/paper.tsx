@@ -24,14 +24,14 @@ const clamp = {
 } as const;
 
 // KaTeX のフォントが読み込まれるまで書き出しを待つ（待たないと記号が崩れることがある）
-const useMathFonts = () => {
+export const useMathFonts = () => {
   const [handle] = useState(() => delayRender("KaTeX のフォントを読み込む"));
   useEffect(() => {
     document.fonts.ready.then(() => continueRender(handle));
   }, [handle]);
 };
 
-const TeX: React.FC<{ tex: string; size: number; color?: string }> = ({
+export const TeX: React.FC<{ tex: string; size: number; color?: string }> = ({
   tex,
   size,
   color = C.ink,
