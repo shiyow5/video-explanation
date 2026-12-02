@@ -1,5 +1,19 @@
 # 音声と書き出し
 
+## 音声の前に見た目を確かめる（仮の音声の一覧）
+
+音声を作る前に、仮の秒数と無音の音声で音声の一覧を作ると、音声エンジンを待たずに新しい場面の静止画を確かめられる。
+
+```bash
+python3 scripts/preview_manifest.py scripts/narration.json src/voice-manifest.json --ratio 0.18
+python3 scripts/motion_check.py ProjectStory src/voice-manifest.json out/preview --only s05c,s06a
+```
+
+- 各文の仮の秒数は「字幕の字数 × `--ratio`」（1秒より短くしない）。`--ratio`は前の動画の実績（音声の合計秒数 ÷ 字幕の字数）から決める。2本の実績はおよそ0.17〜0.19だった。
+- 動画の長さの見込みも出る。長すぎるときは`workflow-and-delegation.md`の縮め方で直す。
+- 直しの版（v2など）では、`--existing`に前の版の音声の一覧を渡す。文が変わっていない所は本物の秒数と音声を使い、新しい文だけが仮になる。
+- 仮の一覧は、`gen_voice.py`が本物を書くと上書きされる。無音のフォルダ`public/voice_preview`は、書き出しの前に`python3 scripts/preview_manifest.py --clean`で消す。
+
 ## 読み上げ（VOICEVOX ENGINE）
 
 ```bash
@@ -9,6 +23,8 @@ python3 scripts/gen_voice.py --dry scripts/narration.json          # 読みだ�
 python3 scripts/gen_voice.py scripts/narration.json src/voice-manifest.json voice
 bash scripts/setup_voicevox.sh stop
 ```
+
+エンジンの起動は常駐プロセスを立てる操作なので、サブエージェントの中では自動の許可判定に拒否されることがある。拒否されたら迂回せず、依頼者の許可を得て進行役が起動する（`workflow-and-delegation.md`）。止めたあとは、`curl -s 127.0.0.1:50021/version`が応答しないことを確かめる。
 
 `gen_voice.py`の動きは次のとおり。
 
@@ -33,6 +49,16 @@ bash scripts/render.sh ProjectStoryLong out/long.mp4 4     # 長編（4分割）
 `render.sh`は総フレーム数を読み、指定の数に分けて書き出し、ffmpegでつないでから`finalize_audio.sh`で音量をそろえる（コンプレッサーと2回測るloudnormで-16 LUFS、TP -1.5dB）。最後に表示される`I:`が-16.0 LUFS前後なら正常。分割のつなぎ目の前後で音量を測り、途切れていないことも確かめる。
 
 かかる時間の目安は、手元のCPUで短編（約3分）が数分、長編（約45分）が1時間以上。
+
+## 書き出した動画を確かめる
+
+静止画で確かめても、書き出した動画が同じ見た目になっているとは限らない。書き出したら、場面ごとに1コマを抜き出して一覧の画像にし、新しい場面と直した場面は全部、ほかも数か所を見る。
+
+```bash
+python3 scripts/frame_sheet.py out/long.mp4 src/voice-manifest.json out/framecheck --only s05c,s06a
+```
+
+`--at`で場面の中のどこを抜くか（0が頭、1が終わり、既定 0.85）を選ぶ。通しで再生して見ていないなら、報告でそう言う。
 
 ## 見た目の確かめ方
 

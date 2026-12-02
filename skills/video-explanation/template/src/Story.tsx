@@ -10,7 +10,7 @@ import {
 } from "remotion";
 import { Background, Caption, Progress, SourceNote } from "./parts";
 import { kindComponent } from "./registry";
-import { TermNotes } from "./terms";
+import { Reminders, TermNotes } from "./terms";
 import { STORIES, StoryDef } from "./stories";
 import { SceneTiming, buildTimings, fontFamily, totalFrames } from "./theme";
 import { Script } from "./types";
@@ -44,6 +44,7 @@ const Scene: React.FC<{ timing: SceneTiming; story: Script }> = ({
   return (
     <AbsoluteFill style={{ fontFamily }}>
       <Body scene={scene} at={at} story={story} />
+      <Reminders scene={scene} />
       {scene.stage > 0 ? (
         <Progress
           stages={story.stages}

@@ -378,3 +378,54 @@ def test_script_readings_are_used_for_unread_ascii():
     assert any("QuickRank" in i.message for i in check(s, READINGS) if i.level == "warn")
     s["readings"] = [["QuickRank", "クイックランク"]]
     assert not any("QuickRank" in i.message for i in check(s, READINGS) if i.level == "warn")
+
+
+# ---------- 変更の型（chain）と変更の並び（changes）
+
+
+def chain_scene(**over):
+    s = base(
+        kind="chain",
+        title="変更1：下書きを要点の型に",
+        items=[
+            {"label": "起きたこと", "t": "下書きが長い", "l": 0},
+            {"label": "読んだ原因", "t": "答えを全部入れていた", "l": 0},
+            {"label": "出た候補", "t": "長さの上限／要点の型", "l": 1},
+            {"label": "選んだ変更", "t": "要点の型", "chosen": True, "l": 1},
+            {"label": "決めた主体と日付", "t": "開発チーム", "who": "開発チーム", "date": "2025年4月", "l": 1},
+        ],
+        lines=[{"text": "2025年4月、下書きが長いことが分かりました。"}, {"text": "開発チームが要点の型を選びました。"}],
+    )
+    s.update(over)
+    return s
+
+
+def test_chain_scene_is_valid():
+    assert errors(check(script(chain_scene()), READINGS)) == []
+
+
+def test_chain_needs_who_and_date_card():
+    s = chain_scene()
+    s["items"] = [it for it in s["items"] if "who" not in it]
+    assert any("決めた主体" in i.message for i in errors(check(script(s), READINGS)))
+
+
+def test_chain_cards_need_label_and_text():
+    s = chain_scene()
+    s["items"][0] = {"t": "下書きが長い", "l": 0}
+    assert any("label" in i.message for i in errors(check(script(s), READINGS)))
+
+
+def test_changes_items_need_date_and_who():
+    s = base(
+        kind="changes",
+        items=[{"t": "方式を選ぶ", "date": "2025年4月", "who": "合意", "l": 0}, {"t": "型を変える", "l": 0}],
+    )
+    msgs = messages(errors(check(script(s), READINGS)))
+    assert "changes の items[1]" in msgs
+
+
+def test_tex_in_custom_scene_items_is_checked():
+    s = base(kind="custom:Explain", items=[{"key": "eq", "tex": "\\frac{a}{", "l": 0}])
+    issues = check(script(s), READINGS, tex_ok=lambda t: t.count("{") == t.count("}"))
+    assert any("LaTeX" in i.message for i in errors(issues))

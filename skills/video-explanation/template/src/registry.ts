@@ -1,5 +1,6 @@
 // 台本の kind から場面の部品を選ぶ
 import React from "react";
+import { CHANGE_KINDS } from "./changes";
 import { CHART_KINDS } from "./charts";
 import { CUSTOM_KINDS } from "./custom";
 import { BASIC_KINDS } from "./kinds";
@@ -11,6 +12,7 @@ const BUILT_IN: Record<string, React.FC<KindProps>> = {
   ...BASIC_KINDS,
   ...CHART_KINDS,
   ...PAPER_KINDS,
+  ...CHANGE_KINDS,
 };
 
 export const kindComponent = (kind: Kind): React.FC<KindProps> => {
