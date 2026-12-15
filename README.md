@@ -13,9 +13,9 @@ skills/video-explanation/
                            進め方と任せ方、音声と書き出し、ファクトチェックの項目
   template/                Remotion のひな形（見本の台本は架空のプロジェクト）
     src/                   場面の部品（18種類）、アイコン、式の説明の枠（explain.tsx）、共通の道具（kit.tsx）、専用の場面（custom/）
-    scripts/               台本の点検、用語の総点検、アイコン探し、仮の音声の一覧、音声の生成、BGM の合成、動きの確認、
+    scripts/               台本の点検、用語の総点検、アイコン探し、仮の音声の一覧、音声の生成、読み上げの聞き直し、BGM の合成、動きの確認、
                            書き出し、書き出した動画のコマの一覧、VOICEVOX の準備
-    tests/                 点検・用語・読み替え・仮の音声・動きとコマの確認のテスト（pytest）
+    tests/                 点検・用語・読み替え・仮の音声・聞き直し・動きとコマの確認のテスト（pytest）
 ```
 
 ## 入れ方
@@ -27,7 +27,7 @@ ln -s ~/video-explanation/skills/video-explanation ~/.claude/skills/video-explan
 
 ## ひな形だけを試す
 
-Node.js 20以上、Python 3.10以上、numpy、Pillow、ffmpegが必要です。
+Node.js 20以上、Python 3.10以上、numpy、Pillow、ffmpegが必要です。読み上げの聞き直しには[uv](https://docs.astral.sh/uv/)も使います（Whisperなどの依存はuvが専用の環境に入れます）。
 
 ```bash
 cp -r ~/video-explanation/skills/video-explanation/template my-video && cd my-video
@@ -40,6 +40,7 @@ bash scripts/setup_voicevox.sh install                     # 初回だけ
 bash scripts/setup_voicevox.sh start &                     # 127.0.0.1 だけで待ち受ける
 python3 scripts/preview_manifest.py --clean                # 仮の音声を消す
 python3 scripts/gen_voice.py scripts/narration.json src/voice-manifest.json voice
+uv run scripts/check_voice.py scripts/narration.json src/voice-manifest.json   # 読み上げを手元の Whisper で聞き直し、字幕と突き合わせる
 python3 scripts/make_bgm.py public/bgm.wav 220
 python3 scripts/motion_check.py ProjectStory src/voice-manifest.json out/check   # 全場面の動きを確かめる
 # 論文の見本: scripts/paper_sample.json → src/voice-manifest-paper.json、composition は PaperSample
